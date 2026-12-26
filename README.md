@@ -1,322 +1,85 @@
-<div align="center">
+<p align="center"><img src=".github/assets/logo.svg" width="96" alt="AskVault logo"></p>
+<h1 align="center">AskVault</h1>
+<p align="center">Ask your documents questions without sending them anywhere.</p>
+<p align="center"><a href="https://huggingface.co/spaces/maazxo1/TheRag"><b>Try the demo on Hugging Face</b></a></p>
 
-<h1>AskVault</h1>
-<p><strong>Your documents, privately answered.</strong></p>
+![A question about lecture notes, answered from the file](images/1.png)
 
-<p>
-  A fully local Retrieval-Augmented Generation system — upload any document and ask questions about it.<br>
-  No API keys. No data leaves your machine. 100% offline.
-</p>
+Some files shouldn't be pasted into a chatbot: contracts, medical letters, a thesis nobody has read yet. AskVault runs the whole thing on your own machine. Drop in a PDF, Word file, slide deck, text or Markdown, ask in plain language, and a local model answers with the passages it used.
 
-<p>
-  <img src="https://img.shields.io/badge/Python-3.11-blue?logo=python&logoColor=white" alt="Python 3.11"/>
-  <img src="https://img.shields.io/badge/FastAPI-0.115-009688?logo=fastapi&logoColor=white" alt="FastAPI"/>
-  <img src="https://img.shields.io/badge/Ollama-local-black?logo=ollama&logoColor=white" alt="Ollama"/>
-  <img src="https://img.shields.io/badge/ChromaDB-1.5-orange" alt="ChromaDB"/>
-  <img src="https://img.shields.io/badge/License-MIT-green" alt="License"/>
-</p>
+The demo is the one exception, since it runs on Hugging Face's servers. Use it to look around, not for private files. It sleeps when idle and can take several minutes to wake up.
 
-<p>
-  <a href="https://huggingface.co/spaces/maazxo1/TheRag"><img src="https://img.shields.io/badge/🤗%20Live%20Demo-Hugging%20Face-yellow" alt="Live Demo on Hugging Face Spaces"/></a>
-</p>
+## <img src=".github/assets/how.svg" width="22" align="top" alt=""> How it finds an answer
 
-</div>
+The common recipe is to cut a document into chunks, find the nearest ones and hand them to a model. It fails in familiar ways, so each step here exists to fix one of them.
 
----
-
-## Screenshots
-
-<div align="center">
-  <img src="images/2.png" width="780" alt="AskVault landing page — upload your document"/>
-  <br/><em>Upload any document to get started</em>
-</div>
-
-<br/>
-
-<div align="center">
-  <img src="images/1.png" width="780" alt="Streaming answers with source citations"/>
-  <br/><em>Streaming answers with source citations and confidence scoring</em>
-</div>
-
-<br/>
-
-<table>
-  <tr>
-    <td align="center">
-      <img src="images/3.png" width="380" alt="Embedding Space — 3D view"/>
-      <br/><em>Embedding Space — 3D view</em>
-    </td>
-    <td align="center">
-      <img src="images/4.png" width="380" alt="Embedding Space — 2D view"/>
-      <br/><em>Embedding Space — 2D view</em>
-    </td>
-  </tr>
-</table>
-
----
-
-## Features
-
-| Feature | Description |
+| Problem | What AskVault does |
 |---|---|
-| **100% Local** | All processing happens on your machine — no cloud calls |
-| **Multi-format** | PDF, DOCX, PPTX, TXT, MD |
-| **Small-to-Big Chunking** | Child chunks for precision retrieval, parent chunks for LLM context |
-| **Hybrid Search** | BM25 keyword search + vector similarity, fused together |
-| **HyDE** | Hypothetical Document Embeddings for query expansion |
-| **Multi-Query** | Generates alternative phrasings to improve recall |
-| **Cross-Encoder Reranking** | `BAAI/bge-reranker-v2-m3` re-scores candidates for maximum precision |
-| **Streaming Answers** | Token-by-token streaming via Server-Sent Events |
-| **Confidence Score** | Weighted score from similarity, LLM self-eval, and ROUGE-L |
-| **Embedding Visualiser** | Interactive 3D/2D PCA scatter plot of your document's chunk space |
+| Small chunks are easy to find but lack context | Searches 128-token pieces, then gives the model the 1,024-token section around them |
+| Meaning-based search misses names and codes | Runs keyword search (BM25) next to it and merges the two rankings |
+| People don't phrase questions the way documents do | Drafts a hypothetical answer and searches with that too, along with three rewordings |
+| The top twenty contain a lot of near misses | A reranker reads all twenty and keeps the best five |
+| You can't tell when to trust it | Shows a confidence score and the source passages |
 
----
+You can switch rewording, hypothetical answers and reranking on or off in the sidebar and see what each one is worth.
 
-## Architecture
+## <img src=".github/assets/look.svg" width="22" align="top" alt=""> See what it sees
 
-```
-Document Upload
-      │
-      ▼
-┌─────────────────────────────────────────────┐
-│               Ingestion Pipeline            │
-│  Read → Clean → Small-to-Big Chunk          │
-│  → Embed (Ollama) → ChromaDB + BM25         │
-└─────────────────────────────────────────────┘
-      │
-      ▼  (query time)
-┌─────────────────────────────────────────────┐
-│               Query Pipeline                │
-│                                             │
-│  User Question                              │
-│       ├─► HyDE expansion                   │
-│       └─► Multi-query generation           │
-│                    │                        │
-│                    ▼                        │
-│         Hybrid Retrieval (BM25 + Vector)    │
-│                    │                        │
-│                    ▼                        │
-│         Cross-Encoder Reranking             │
-│                    │                        │
-│                    ▼                        │
-│         Parent-chunk promotion              │
-│                    │                        │
-│                    ▼                        │
-│         Ollama LLM  →  Streaming Answer     │
-└─────────────────────────────────────────────┘
-```
+The embedding map plots every piece of your document by meaning, in 3D or flat. Pieces about the same thing sit together, which makes a badly split document easy to spot.
 
----
+| 3D | Flat |
+|---|---|
+| ![Embedding map in 3D](images/3.png) | ![Embedding map in 2D](images/4.png) |
 
-## Tech Stack
+## <img src=".github/assets/start.svg" width="22" align="top" alt=""> Run it
 
-- **[FastAPI](https://fastapi.tiangolo.com/)** — async web framework and REST API
-- **[LlamaIndex](https://www.llamaindex.ai/)** — RAG orchestration and node management
-- **[ChromaDB](https://www.trychroma.com/)** — persistent vector store
-- **[Ollama](https://ollama.com/)** — local LLM and embedding inference
-- **[sentence-transformers](https://www.sbert.net/)** — cross-encoder reranking
-- **[rank-bm25](https://github.com/dorianbrown/rank_bm25)** — BM25 keyword search
-- **[scikit-learn](https://scikit-learn.org/)** — PCA for embedding visualisation
-
----
-
-## Quick Start — Docker (recommended)
-
-### Prerequisites
-- [Docker](https://docs.docker.com/get-docker/) and Docker Compose installed
-- At least **8 GB RAM** (16 GB recommended)
+**With Docker.** The first start downloads about 3 GB of models. Allow 8 GB of memory, 16 if you have it.
 
 ```bash
-# 1. Clone the repository
-git clone https://github.com/your-username/AskVault.git
-cd AskVault
-
-# 2. Start all services (Ollama + AskVault)
-#    First run pulls the LLM and embedding models (~3 GB)
+git clone https://github.com/maazxo1/AskVault-RAG.git
+cd AskVault-RAG
 docker compose up --build
-
-# 3. Open the app
-open http://localhost:8000
 ```
 
-> **Note:** The `ollama-setup` container automatically pulls `llama3.2:latest` and `nomic-embed-text` on first start. Subsequent starts reuse the cached models from the `ollama_models` volume.
-
----
-
-## Quick Start — Local Development
-
-### Prerequisites
-- Python 3.11+
-- [Ollama](https://ollama.com/download) installed and running
+**Without Docker.** You need Python 3.11 and [Ollama](https://ollama.com/download).
 
 ```bash
-# 1. Pull the required models
 ollama pull llama3.2:latest
 ollama pull nomic-embed-text
 
-# 2. Clone and set up environment
-git clone https://github.com/your-username/AskVault.git
-cd AskVault
-
 python -m venv venv
 source venv/bin/activate          # Windows: venv\Scripts\activate
-
 pip install -r requirements.txt
-
-# 3. (Optional) configure environment
-cp .env.example .env
-# Edit .env if your Ollama runs on a different host/port
-
-# 4. Run
 python app.py
-# App opens automatically at http://localhost:8000
 ```
 
----
+Either way, it opens at http://localhost:8000.
 
-## Configuration
+## <img src=".github/assets/config.svg" width="22" align="top" alt=""> Changing the parts
 
-All settings are environment variables. Copy `.env.example` to `.env` and adjust:
+Copy `.env.example` to `.env` to change the basics:
 
-| Variable | Default | Description |
+| Variable | Default | What it is |
 |---|---|---|
-| `OLLAMA_URL` | `http://localhost:11434` | Ollama server URL |
-| `LLM_MODEL` | `llama3.2:latest` | Chat model to use |
-| `EMBEDDING_MODEL` | `nomic-embed-text` | Embedding model |
-| `PORT` | `8000` | Web server port (HF Spaces uses `7860`) |
-| `REQUEST_TIMEOUT` | `180.0` | Ollama request timeout in seconds |
+| `LLM_MODEL` | `llama3.2:latest` | Any chat model Ollama can run |
+| `EMBEDDING_MODEL` | `nomic-embed-text` | Turns text into vectors; re-upload your files after changing it |
+| `OLLAMA_URL` | `http://localhost:11434` | Where Ollama is listening |
+| `PORT` | `8000` | Web address of the app |
 
-Advanced settings (edit `config/settings.py`):
+Chunk sizes, how many passages to fetch and which steps are on by default are in [`config/settings.py`](config/settings.py).
 
-| Setting | Default | Description |
-|---|---|---|
-| `PARENT_CHUNK_SIZE` | `1024` | Tokens per parent chunk (fed to LLM) |
-| `CHILD_CHUNK_SIZE` | `128` | Tokens per child chunk (indexed for retrieval) |
-| `TOP_K_RETRIEVAL` | `20` | Candidate chunks before reranking |
-| `TOP_K_RERANK` | `5` | Final chunks the LLM sees |
-| `ENABLE_HYDE` | `True` | HyDE query expansion |
-| `ENABLE_MULTI_QUERY` | `True` | Multi-query retrieval |
-| `ENABLE_RERANKING` | `True` | Cross-encoder reranking |
-
----
-
-## Project Structure
-
-```
-AskVault/
-├── app.py                    # FastAPI server — routes and state
-├── config/
-│   └── settings.py           # All tuneable parameters
-├── entrypoint/
-│   ├── ingest.py             # Document ingestion pipeline
-│   └── query.py              # Streaming query pipeline
-├── src/pipelines/
-│   ├── chunking_pipeline.py  # Small-to-big chunking
-│   ├── retrieval_pipeline.py # Hybrid BM25 + vector search
-│   ├── reranking_pipeline.py # Cross-encoder reranking
-│   ├── generation_pipeline.py# LLM answer generation
-│   ├── hyde.py               # HyDE query expansion
-│   └── multi_query.py        # Alternative query generation
-├── templates/
-│   └── index.html            # Frontend UI (Jinja2)
-├── static/
-│   ├── app.js                # Frontend JavaScript
-│   └── style.css             # Styles
-├── tests/
-│   ├── unit/                 # Unit tests
-│   └── integration/          # Integration tests
-├── evals/                    # Evaluation scripts and datasets
-├── images/                   # Screenshots for documentation
-├── data/                     # Runtime data (gitignored)
-│   ├── raw/                  # Uploaded documents
-│   ├── processed/            # BM25 index and node caches
-│   └── vector_store/         # ChromaDB embeddings
-├── Dockerfile
-├── docker-compose.yml
-├── requirements.txt
-└── .env.example
-```
-
----
-
-## Deployment on Hugging Face Spaces
-
-AskVault is **fully self-contained** — Ollama runs inside the Docker container so your PC can be off.
-
-### How it works
-
-`start.sh` is the container entrypoint. On every cold start it:
-1. Launches an Ollama daemon in the background
-2. Pulls the configured LLM and embedding models (~2.3 GB total)
-3. Starts the FastAPI application
-
-> **First start takes ~5–10 minutes** while models download. Subsequent queries are fast.
-
-### Steps
-
-**1. Push your code to GitHub** (see Quick Start above)
-
-**2. Create a Hugging Face account** at [huggingface.co](https://huggingface.co)
-
-**3. Create a new Space**
-- Profile → New Space
-- SDK: **Docker**
-- Visibility: Public or Private
-- Hardware: **CPU Basic** (free) is sufficient
-
-**4. Link your GitHub repo**
-- In the Space → Settings → Repository → connect your GitHub repo
-
-**OR push directly via git:**
-```bash
-# Add the HF Space as a remote
-git remote add hf https://huggingface.co/spaces/YOUR-USERNAME/AskVault
-
-# Push — this triggers a build automatically
-git push hf main
-```
-> Use your HF username + an [Access Token](https://huggingface.co/settings/tokens) (write scope) as the password.
-
-**5. Set Space variables** (Settings → Variables and Secrets)
-
-| Name | Value | Notes |
-|---|---|---|
-| `LLM_MODEL` | `llama3.2:latest` | Or `llama3.2:1b` for faster cold starts |
-| `EMBEDDING_MODEL` | `nomic-embed-text` | Required |
-
-`OLLAMA_URL` does **not** need to be set — it defaults to `localhost` and the bundled Ollama starts automatically.
-
-**6. Watch the build logs** — when you see `Application startup complete` the app is live at:
-```
-https://YOUR-USERNAME-AskVault.hf.space
-```
-
-### Hardware recommendation
-
-| Tier | RAM | Cold start | Query speed |
-|---|---|---|---|
-| CPU Basic (free) | 16 GB | ~8 min | ~3–5 tok/s |
-| CPU Upgrade | 32 GB | ~5 min | ~5–8 tok/s |
-| T4 GPU | 15 GB VRAM | ~3 min | ~30–50 tok/s |
-
-> **Free tier note:** HF Spaces sleeps after ~30 min of inactivity. The next visit wakes it up and re-downloads models. For always-on deployment, upgrade to a persistent Space or use the paid hardware tier.
-
-> **Persistent storage:** On free tier, ingested documents are wiped on restart. To keep data between restarts, enable [Spaces Persistent Storage](https://huggingface.co/docs/hub/spaces-storage) in your Space settings.
-
----
-
-## Running Tests
+## <img src=".github/assets/tests.svg" width="22" align="top" alt=""> Tests and evaluation
 
 ```bash
-# Unit tests
-python -m pytest tests/unit/ -v
-
-# Integration tests (requires Ollama running)
-python -m pytest tests/integration/ -v
+python -m pytest tests/unit -v
+python -m pytest tests/integration -v     # needs Ollama running
+python evals/run_evals.py
 ```
 
----
+The last one asks a set of questions with known answers. It checks whether the right passage was found, how close the answer came, how long it took, and whether the confidence score really is higher when the answer is right.
 
-## License
+## <img src=".github/assets/deploy.svg" width="22" align="top" alt=""> Hosting your own copy
 
-MIT — see [LICENSE](LICENSE) for details.
+The Docker image carries its own Ollama, so it runs as a Hugging Face Space on the free CPU tier: create a Space with the Docker SDK and push this repository to it. Files you upload there disappear when the Space restarts, unless you add persistent storage.
+
+Built with FastAPI, LlamaIndex, ChromaDB and Ollama. [MIT licence](LICENSE).
