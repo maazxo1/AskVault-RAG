@@ -9,7 +9,7 @@ Some files shouldn't be pasted into a chatbot: contracts, medical letters, a the
 
 The demo is the one exception, since it runs on Hugging Face's servers. Use it to look around, not for private files. It sleeps when idle and can take several minutes to wake up.
 
-## <img src=".github/assets/how.svg" width="22" align="top" alt=""> How it finds an answer
+## <img src=".github/assets/how.svg" width="22" align="center" alt=""> How it finds an answer
 
 The common recipe is to cut a document into chunks, find the nearest ones and hand them to a model. It fails in familiar ways, so each step here exists to fix one of them.
 
@@ -23,7 +23,7 @@ The common recipe is to cut a document into chunks, find the nearest ones and ha
 
 You can switch rewording, hypothetical answers and reranking on or off in the sidebar and see what each one is worth.
 
-## <img src=".github/assets/look.svg" width="22" align="top" alt=""> See what it sees
+## <img src=".github/assets/look.svg" width="22" align="center" alt=""> See what it sees
 
 The embedding map plots every piece of your document by meaning, in 3D or flat. Pieces about the same thing sit together, which makes a badly split document easy to spot.
 
@@ -31,7 +31,7 @@ The embedding map plots every piece of your document by meaning, in 3D or flat. 
 |---|---|
 | ![Embedding map in 3D](images/3.png) | ![Embedding map in 2D](images/4.png) |
 
-## <img src=".github/assets/start.svg" width="22" align="top" alt=""> Run it
+## <img src=".github/assets/start.svg" width="22" align="center" alt=""> Run it
 
 **With Docker.** The first start downloads about 3 GB of models. Allow 8 GB of memory, 16 if you have it.
 
@@ -55,7 +55,7 @@ python app.py
 
 Either way, it opens at http://localhost:8000.
 
-## <img src=".github/assets/config.svg" width="22" align="top" alt=""> Changing the parts
+## <img src=".github/assets/config.svg" width="22" align="center" alt=""> Changing the parts
 
 Copy `.env.example` to `.env` to change the basics:
 
@@ -68,7 +68,7 @@ Copy `.env.example` to `.env` to change the basics:
 
 Chunk sizes, how many passages to fetch and which steps are on by default are in [`config/settings.py`](config/settings.py).
 
-## <img src=".github/assets/tests.svg" width="22" align="top" alt=""> Tests and evaluation
+## <img src=".github/assets/tests.svg" width="22" align="center" alt=""> Tests and evaluation
 
 ```bash
 python -m pytest tests/unit -v
@@ -78,7 +78,7 @@ python evals/run_evals.py
 
 The last one asks a set of questions with known answers. It checks whether the right passage was found, how close the answer came, how long it took, and whether the confidence score really is higher when the answer is right.
 
-## <img src=".github/assets/deploy.svg" width="22" align="top" alt=""> Hosting your own copy
+## <img src=".github/assets/deploy.svg" width="22" align="center" alt=""> Hosting your own copy
 
 The Docker image carries its own Ollama, so it runs as a Hugging Face Space on the free CPU tier: create a Space with the Docker SDK and push this repository to it. Files you upload there disappear when the Space restarts, unless you add persistent storage.
 
